@@ -21,7 +21,7 @@ fly apps create mastodon-example
 ### Secrets
 
 ```bash
-export MASTODON_VERSION=v4.7.6
+export MASTODON_VERSION=v5.0.0
 export SECRET_KEY_BASE=$(docker run --rm -it tootsuite/mastodon:$MASTODON_VERSION bin/rake secret)
 fly secrets set SECRET_KEY_BASE=$SECRET_KEY_BASE
 docker run --rm -e SECRET_KEY_BASE=$SECRET_KEY_BASE -it tootsuite/mastodon:$MASTODON_VERSION bin/rake mastodon:webpush:generate_vapid_key | sed 's/\r//' | fly secrets import
@@ -136,25 +136,13 @@ If your instance is getting slow or falling over, you may find [Scaling Mastodon
 
 To upgrade to a new version of Mastodon, update the Mastodon image tags in [`Dockerfile`](./Dockerfile), and then check the [release notes](https://github.com/mastodon/mastodon/blob/main/CHANGELOG.md) for upgrade instructions.
 
-This repo keeps the Fly release command enabled in [`fly.toml`](./fly.toml), so standard post-deploy migrations run automatically during `fly deploy`.
+Before upgrading to Mastodon 5.0, back up the database and verify that Fly.io runs PostgreSQL 14 or newer and Redis 7.2 or newer. See the [Mastodon 5.0.0 upgrade notes](https://github.com/mastodon/mastodon/releases/tag/v5.0.0#upgrade-notes).
 
-Before upgrading to Mastodon 4.5.x or newer, make sure your Fly Postgres app is already on PostgreSQL 14 or newer and your Redis app is already on Redis 7 or newer.
-
-If there are migrations that must be run before deploying to avoid downtime, you can run the pre-deploy migrations using a second app. By scaling this app to a VM count of zero, it won't add to our bill, but it will let us run the pre-deploy migrations as a release command before the web processes get the new code.
-
-```bash
-fly apps create mastodon-example-predeploy
-bin/fly-predeploy secrets set SECRET_KEY_BASE=placeholder
-bin/fly-predeploy secrets set $(fly ssh console -C env | grep DATABASE_URL)
-bin/fly-predeploy scale memory 1024
-bin/fly-predeploy scale count 0
-bin/fly-predeploy deploy
-```
-
-After that, just deploy the updated container as usual, and the post-deploy migrations will run in the regular release command:
+The release command in [`fly.toml`](./fly.toml) runs pre-deployment migrations during `fly deploy`. Run the second command to apply post-deployment migrations after all Mastodon processes have restarted.
 
 ```bash
 fly deploy
+fly ssh console --user mastodon -C 'sh -c "cd /opt/mastodon && bin/rails db:migrate"'
 ```
 
 You should also regularly update the Postgres and Redis instances:

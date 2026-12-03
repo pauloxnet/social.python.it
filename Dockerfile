@@ -1,6 +1,6 @@
-FROM tootsuite/mastodon-streaming:v4.7.6 as streaming
+FROM tootsuite/mastodon-streaming:v5.0.0 as streaming
 
-FROM tootsuite/mastodon:v4.7.6
+FROM tootsuite/mastodon:v5.0.0
 
 USER root
 
@@ -22,7 +22,7 @@ RUN wget "https://github.com/DarthSim/overmind/releases/download/v2.5.1/overmind
 
 ADD Procfile Caddyfile /opt/mastodon/
 
-# Copy Node.js 24 from the streaming image (Mastodon 4.7+ requires Node 22+)
+# Copy Node.js from the streaming image.
 COPY --from=streaming /usr/local/bin/node /usr/local/bin/node
 COPY --from=streaming /usr/local/lib/node_modules /usr/local/lib/node_modules
 

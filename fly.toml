@@ -8,10 +8,9 @@ swap_size_mb = 1024
 [[vm]]
   memory = "1024"
 
-## Keep standard post-deploy migrations enabled.
-## Use fly.predeploy.toml for releases that require pre-deployment migrations.
+## Run pre-deployment migrations before updating the Machines.
 [deploy]
-  release_command = "bin/rails db:migrate"
+  release_command = "env SKIP_POST_DEPLOYMENT_MIGRATIONS=true bin/rails db:migrate"
 
 [env]
   LOCAL_DOMAIN = "social.python.it"
